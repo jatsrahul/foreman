@@ -27,7 +27,8 @@ jobs:
         if: runner.os == 'macOS'
         run: |
           mkdir -p ~/.claude ~/.codex && echo '{"model":"opus"}' > ~/.claude/settings.json
-          cat install.sh | bash -s -- --mode saver
+          # The same line people paste, from the live repo.
+          curl -fsSL https://raw.githubusercontent.com/jatsrahul/foreman/main/install.sh | bash -s -- --mode saver
           bash -lc 'source ~/.zshrc; aiforeman status && aiforeman doctor && aiforeman uninstall'
           test ! -e ~/.foreman
           test ! -e ~/.codex/hooks.json
@@ -41,7 +42,12 @@ jobs:
           $ErrorActionPreference = 'Stop'
           New-Item -ItemType Directory -Force "$HOME\.claude", "$HOME\.codex" | Out-Null
           [IO.File]::WriteAllText("$HOME\.claude\settings.json", '{"model":"opus"}')
-          .\install.ps1 --mode saver
+          function Get-RawPath { (Get-Item 'HKCU:\Environment').GetValue('Path', '', 'DoNotExpandEnvironmentNames') }
+          Set-ItemProperty 'HKCU:\Environment' Path '%USERPROFILE%\own tools;C:\other' -Type ExpandString
+          $before = Get-RawPath
+          # The same line people paste, from the live repo.
+          & ([scriptblock]::Create((irm https://raw.githubusercontent.com/jatsrahul/foreman/main/install.ps1))) --mode saver
+          if ((Get-RawPath) -ne "$before;$HOME\.foreman\bin") { throw "PATH after install: $(Get-RawPath)" }
           aiforeman status
           aiforeman doctor
           if ($LASTEXITCODE -ne 0) { throw 'doctor found a problem' }
@@ -49,8 +55,6 @@ jobs:
           Start-Sleep 8
           if (Test-Path "$HOME\.foreman") { throw 'folder still there' }
           if (Test-Path "$HOME\.codex\hooks.json") { throw 'Codex hooks still there' }
-          $userPath = [Environment]::GetEnvironmentVariable('Path','User')
-          "User PATH after uninstall: $userPath"
-          if ($userPath -like '*.foreman\bin*') { throw 'PATH not cleaned' }
+          if ((Get-RawPath) -ne $before) { throw "PATH after uninstall: $(Get-RawPath)" }
           $left = Get-Content "$HOME\.claude\settings.json" -Raw | ConvertFrom-Json
           if ($left.model -ne 'opus' -or $left.hooks) { throw 'settings not restored' }
