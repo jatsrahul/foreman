@@ -30,7 +30,7 @@ function put(h, env, only, mode = 'balanced') {
   assert.equal(r.status, 0, r.stdout + r.stderr);
 }
 const drive = (bin, args, opts) => new Promise((ok) => {
-  const p = spawn(WIN && /\.cmd$/i.test(bin) ? `"${bin}"` : bin, args, { ...opts, shell: WIN && /\.cmd$/i.test(bin), stdio: ['ignore', 'pipe', 'pipe'] });
+  const p = spawn(WIN && /\.cmd$/i.test(bin) ? `"${bin}"` : bin, WIN && /\.cmd$/i.test(bin) ? args.map((a) => `"${a}"`) : args, { ...opts, shell: WIN && /\.cmd$/i.test(bin), stdio: ['ignore', 'pipe', 'pipe'] });
   let out = ''; p.stdout.on('data', (d) => { out += d; }); p.stderr.on('data', (d) => { out += d; });
   const t = setTimeout(() => p.kill(), 90000); p.on('close', () => { clearTimeout(t); ok(out); });
 });
