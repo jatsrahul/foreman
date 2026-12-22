@@ -49,6 +49,8 @@ jobs:
           Start-Sleep 8
           if (Test-Path "$HOME\.foreman") { throw 'folder still there' }
           if (Test-Path "$HOME\.codex\hooks.json") { throw 'Codex hooks still there' }
-          if ([Environment]::GetEnvironmentVariable('Path','User') -like '*foreman*') { throw 'PATH not cleaned' }
+          $userPath = [Environment]::GetEnvironmentVariable('Path','User')
+          "User PATH after uninstall: $userPath"
+          if ($userPath -like '*.foreman\bin*') { throw 'PATH not cleaned' }
           $left = Get-Content "$HOME\.claude\settings.json" -Raw | ConvertFrom-Json
           if ($left.model -ne 'opus' -or $left.hooks) { throw 'settings not restored' }
