@@ -1,0 +1,16 @@
+{
+  "name": "foreman",
+  "owner": {
+    "name": "Rahul Jatania"
+  },
+  "metadata": {
+    "description": "Foreman for Claude Code and Cowork"
+  },
+  "plugins": [
+    {
+      "name": "foreman",
+      "source": "./",
+      "description": "The right model for every helper, enforced"
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+name: Check
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Get the real Claude Code and Codex
+        run: npm install -g @anthropic-ai/claude-code @openai/codex
+      - name: Rules, install and live enforcement
+        run: node --test "test/*.test.mjs"
+
+      - name: Install, check and remove (Mac)
+        if: runner.os == 'macOS'
+        run: |
+          mkdir -p ~/.claude ~/.codex && echo '{"model":"opus"}' > ~/.claude/settings.json
+          cat install.sh | bash -s -- --mode saver
+          bash -lc 'source ~/.zshrc; aiforeman status && aiforeman doctor && aiforeman uninstall'
+          test ! -e ~/.foreman
+          test ! -e ~/.codex/hooks.json
+          if grep -q foreman ~/.zshrc; then echo "PATH line left behind"; exit 1; fi
+          node -e 'require("assert").deepEqual(JSON.parse(require("fs").readFileSync(process.env.HOME+"/.claude/settings.json")),{model:"opus"})'
+
+      - name: Install, check and remove (Windows)
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force "$HOME\.claude", "$HOME\.codex" | Out-Null
+          [IO.File]::WriteAllText("$HOME\.claude\settings.json", '{"model":"opus"}')
+          .\install.ps1 --mode saver
+          aiforeman status
+          aiforeman doctor
+          if ($LASTEXITCODE -ne 0) { throw 'doctor found a problem' }
+          aiforeman uninstall
+          Start-Sleep 8
+          if (Test-Path "$HOME\.foreman") { throw 'folder still there' }
+          if (Test-Path "$HOME\.codex\hooks.json") { throw 'Codex hooks still there' }
+          if ([Environment]::GetEnvironmentVariable('Path','User') -like '*foreman*') { throw 'PATH not cleaned' }
+          $left = Get-Content "$HOME\.claude\settings.json" -Raw | ConvertFrom-Json
+          if ($left.model -ne 'opus' -or $left.hooks) { throw 'settings not restored' }
