@@ -92,10 +92,11 @@ function installClaude() {
 
 function codexCommand() {
   if (!IS_WIN) return { command: `'${nodePath().replace(/'/g, "'\\''")}' '${HOOK.replace(/'/g, "'\\''")}' codex` };
-  // One word with no spaces works in every Windows shell, so go through a small file.
+  // Codex uses PowerShell here, where a quoted path alone is only text. This form
+  // starts the small file from PowerShell and from the classic command prompt.
   const shim = path.join(DIR, 'bin', 'foreman-hook.cmd');
   writeFile(shim, `@echo off\r\n"${nodePath()}" "${HOOK}" codex\r\n`);
-  const command = /\s/.test(shim) ? `"${shim}"` : shim;
+  const command = `cmd /c "${shim}"`;
   return { command, commandWindows: command };
 }
 
