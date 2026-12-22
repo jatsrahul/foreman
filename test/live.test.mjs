@@ -80,6 +80,7 @@ test('Codex: a small job asked for on the largest model is moved down', { skip: 
     const { h, env } = home();
     const mock = await startMock({ steps: [[{ name: 'spawn_agent', namespace: 'collaboration', input: { task_name: 'find_config_files', message: 'HELPER-JOB', model: 'gpt-6.3-astra', ...(fork_turns ? { fork_turns } : {}) } }]] });
     fs.mkdirSync(path.join(h, '.codex'));
+    env.CODEX_HOME = path.join(h, '.codex'); // Codex on Windows does not look at USERPROFILE
     fs.writeFileSync(path.join(h, '.codex', 'config.toml'), `model = "gpt-6.3-astra"\nmodel_provider = "m"\n[model_providers.m]\nname = "m"\nbase_url = "http://127.0.0.1:${mock.port}/v1"\nwire_api = "responses"\nenv_key = "TEST_KEY"\n`);
     put(h, env, 'codex');
     const out = await drive(codex, ['exec', '--skip-git-repo-check', '--dangerously-bypass-hook-trust', 'MAIN-TASK go'], { cwd: path.join(h, 'proj'), env: { ...env, TEST_KEY: 'x', NO_PROXY: '127.0.0.1' } });
